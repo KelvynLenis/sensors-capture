@@ -1,27 +1,56 @@
+// pipeline.ts
 import { Accelerometer } from "expo-sensors";
 import { processSample } from "./processSample";
-import { exportToTxt } from "./export";
 import { resetState } from "./state";
+import { exportToTxt } from "./export";
+
+import { startWS, stopWS } from "./wsClient";
+import { pushSample } from "./windowProcessor";
 
 let buffer: any[] = [];
-let lastExport = Date.now();
 
 export function startPipeline() {
+  console.log("Pipeline iniciado");
+
   resetState();
   buffer = [];
 
-  Accelerometer.setUpdateInterval(50);
+  // 1️⃣ conecta WS antes de tudo
+  startWS();
+
+  Accelerometer.setUpdateInterval(50); // 20Hz
 
   const sub = Accelerometer.addListener((acc) => {
     const processedSample = processSample(acc, Date.now());
-    if (processedSample) {
-      buffer.push(processedSample);
-    }
+
+    if (!processedSample) return;
+
+    buffer.push(processedSample);
+
+    // vetor numérico enviado ao pipeline
+    const stateVec = [
+      processedSample.px,
+      processedSample.py,
+      processedSample.pz,
+      processedSample.vx,
+      processedSample.vy,
+      processedSample.vz,
+      processedSample.ax,
+      processedSample.ay,
+      processedSample.az,
+    ];
+
+    pushSample(stateVec);
   });
 
+  // 2️⃣ função de parada
   return () => {
-    sub.remove();
+    console.log("Pipeline finalizado");
 
+    sub.remove();
+    stopWS();
+
+    // export opcional (debug local)
     if (buffer.length >= 50) {
       exportToTxt(buffer);
     } else {
