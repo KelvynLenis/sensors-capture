@@ -51,7 +51,7 @@ export function startPipeline() {
     stopWS();
 
     // export opcional (debug local)
-    if (buffer.length >= 50) {
+    if (buffer.length >= 32) {
       exportToTxt(buffer);
     } else {
       console.warn("Buffer insuficiente, não exportado");
