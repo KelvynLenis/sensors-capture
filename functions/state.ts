@@ -1,41 +1,35 @@
-let lastTimestamp: number | null = null;
+// state.ts
+export const state = {
+  lastTs: 0,
 
-let vx = 0,
-  vy = 0,
-  vz = 0;
-let px = 0,
-  py = 0,
-  pz = 0;
+  // gravidade estimada (low-pass)
+  gx: 0,
+  gy: 0,
+  gz: 0,
+
+  // velocidade
+  vx: 0,
+  vy: 0,
+  vz: 0,
+
+  // posição
+  px: 0,
+  py: 0,
+  pz: 0,
+};
 
 export function resetState() {
-  lastTimestamp = null;
-  vx = vy = vz = 0;
-  px = py = pz = 0;
-}
+  state.lastTs = 0;
 
-export function integrate(
-  ax: number,
-  ay: number,
-  az: number,
-  timestamp: number
-) {
-  if (lastTimestamp === null) {
-    lastTimestamp = timestamp;
-    return null;
-  }
+  state.gx = 0;
+  state.gy = 0;
+  state.gz = 0;
 
-  const dt = (timestamp - lastTimestamp) / 1000;
-  lastTimestamp = timestamp;
+  state.vx = 0;
+  state.vy = 0;
+  state.vz = 0;
 
-  if (dt <= 0 || dt > 0.2) return null;
-
-  vx += ax * dt;
-  vy += ay * dt;
-  vz += az * dt;
-
-  px += vx * dt;
-  py += vy * dt;
-  pz += vz * dt;
-
-  return { vx, vy, vz, px, py, pz };
+  state.px = 0;
+  state.py = 0;
+  state.pz = 0;
 }

@@ -1,39 +1,31 @@
 // wsClient.ts
 let ws: WebSocket | null = null;
 
-const WS_URL = "ws://192.168.0.2:8000/ws"; // ajuste aqui
+const WS_URL = "ws://192.168.0.2:8000/ws"; // ajuste para seu IP local
 
 export function startWS() {
-  if (ws && ws.readyState === WebSocket.OPEN) return;
+  if (ws) return;
 
   ws = new WebSocket(WS_URL);
 
-  ws.onopen = () => {
-    console.log("[WS] Conectado");
-  };
+  ws.onopen = () => console.log("[WS] conectado");
+  ws.onclose = () => console.log("[WS] desconectado");
+  ws.onerror = (e) => console.error("[WS] erro", e);
 
-  ws.onmessage = (event) => {
-    try {
-      const msg = JSON.parse(event.data);
-      console.log("[WS] Resposta:", msg);
-    } catch {
-      console.log("[WS] Msg:", event.data);
-    }
-  };
-
-  ws.onerror = (err) => {
-    console.error("[WS] Erro:", err);
-  };
-
-  ws.onclose = () => {
-    console.log("[WS] Fechado");
-    ws = null;
+  ws.onmessage = (msg) => {
+    console.log("[WS] resposta:", msg.data);
   };
 }
 
-export function sendWS(data: any) {
+export function sendFrame(frame: number[]) {
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
-  ws.send(JSON.stringify(data));
+
+  ws.send(
+    JSON.stringify({
+      type: "imu_frame",
+      data: frame,
+    }),
+  );
 }
 
 export function stopWS() {

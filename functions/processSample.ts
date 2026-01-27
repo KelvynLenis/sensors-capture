@@ -1,37 +1,76 @@
-import { RawAcc, ProcessedSample } from "../interfaces/types";
-import { integrate } from "./state";
+// processSample.ts
+import { state } from "./state";
 
-const GRAVITY_ALPHA = 0.8;
-let gx = 0,
-  gy = 0,
-  gz = 0;
+const ALPHA = 0.9; // low-pass (gravidade)
+const ENERGY_MIN = 1e-4; // rejeição de silêncio
 
 export function processSample(
-  acc: RawAcc,
-  timestamp: number
-): ProcessedSample | null {
-  // filtro de gravidade (high-pass)
-  gx = GRAVITY_ALPHA * gx + (1 - GRAVITY_ALPHA) * acc.x;
-  gy = GRAVITY_ALPHA * gy + (1 - GRAVITY_ALPHA) * acc.y;
-  gz = GRAVITY_ALPHA * gz + (1 - GRAVITY_ALPHA) * acc.z;
+  acc: { x: number; y: number; z: number },
+  ts: number,
+) {
+  if (state.lastTs === 0) {
+    state.lastTs = ts;
+    return null;
+  }
 
-  const ax = acc.x - gx;
-  const ay = acc.y - gy;
-  const az = acc.z - gz;
+  const dt = (ts - state.lastTs) / 1000;
+  state.lastTs = ts;
 
-  // rejeição de silêncio
-  const energy = Math.abs(ax) + Math.abs(ay) + Math.abs(az);
-  if (energy < 0.02) return null;
+  if (dt <= 0 || dt > 0.2) return null;
 
-  // integração
-  const integrated = integrate(ax, ay, az, timestamp);
-  if (!integrated) return null;
+  // =========================
+  // 1️⃣ Low-pass → gravidade
+  // =========================
+  state.gx = ALPHA * state.gx + (1 - ALPHA) * acc.x;
+  state.gy = ALPHA * state.gy + (1 - ALPHA) * acc.y;
+  state.gz = ALPHA * state.gz + (1 - ALPHA) * acc.z;
+
+  // =========================
+  // 2️⃣ High-pass → aceleração linear
+  // =========================
+  const ax = acc.x - state.gx;
+  const ay = acc.y - state.gy;
+  const az = acc.z - state.gz;
+
+  // =========================
+  // 3️⃣ Rejeição de silêncio
+  // =========================
+  const energy = ax * ax + ay * ay + az * az;
+  if (energy < ENERGY_MIN) return null;
+
+  // =========================
+  // 4️⃣ Integração → velocidade
+  // =========================
+  state.vx += ax * dt;
+  state.vy += ay * dt;
+  state.vz += az * dt;
+
+  // =========================
+  // 5️⃣ Integração → posição
+  // =========================
+  state.px += state.vx * dt;
+  state.py += state.vy * dt;
+  state.pz += state.vz * dt;
+
+  // =========================
+  // 6️⃣ Normalização leve
+  // =========================
+  const norm = Math.sqrt(energy);
+  const axn = ax / norm;
+  const ayn = ay / norm;
+  const azn = az / norm;
 
   return {
-    timestamp,
-    ax,
-    ay,
-    az,
-    ...integrated,
+    px: state.px,
+    py: state.py,
+    pz: state.pz,
+
+    vx: state.vx,
+    vy: state.vy,
+    vz: state.vz,
+
+    ax: axn,
+    ay: ayn,
+    az: azn,
   };
 }
