@@ -37,10 +37,6 @@ export function startPipeline() {
   return () => {
     sub.remove();
 
-    if (buffer.length >= 10) {
-      exportToTxt(buffer);
-    } else {
-      console.warn("Buffer insuficiente, não exportado");
-    }
+    exportToTxt(buffer);
   };
 }
